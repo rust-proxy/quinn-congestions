@@ -55,7 +55,7 @@ impl MinMax {
             || /* found new max? */ sample.value >= self.samples[0].value
             || /* nothing left in window? */ sample.time - self.samples[2].time > self.window
 		{
-			self.fill(sample); /* forget earlier samples */
+			self.fill(sample); // forget earlier samples
 			return;
 		}
 

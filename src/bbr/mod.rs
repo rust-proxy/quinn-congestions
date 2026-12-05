@@ -115,8 +115,8 @@ impl Bbr {
 		self.cwnd_gain = K_DERIVED_HIGH_CWNDGAIN;
 		self.last_cycle_start = Some(now);
 		// Pick a random offset for the gain cycle out of {0, 2..7} range. 1 is
-		// excluded because in that case increased gain and decreased gain would not
-		// follow each other.
+		// excluded because in that case increased gain and decreased gain would
+		// not follow each other.
 		let mut rand_index = self.random_number_generator.random_range(0..K_PACING_GAIN.len() as u8 - 1);
 		if rand_index >= 1 {
 			rand_index += 1;
@@ -137,8 +137,9 @@ impl Bbr {
 				// This will cause the |recovery_window| to be set to the
 				// correct value in CalculateRecoveryWindow().
 				self.recovery_window = 0;
-				// Since the conservation phase is meant to be lasting for a whole
-				// round, extend the current round as if it were started right now.
+				// Since the conservation phase is meant to be lasting for a
+				// whole round, extend the current round as if it were started
+				// right now.
 				self.current_round_trip_end_packet_number = self.max_sent_packet_number;
 			}
 			RecoveryState::Growth | RecoveryState::Conservation => {
@@ -160,11 +161,11 @@ impl Bbr {
 			.last_cycle_start
 			.map(|last_cycle_start| now.duration_since(last_cycle_start) > self.min_rtt)
 			.unwrap_or(false);
-		// If the pacing gain is above 1.0, the connection is trying to probe the
-		// bandwidth by increasing the number of bytes in flight to at least
+		// If the pacing gain is above 1.0, the connection is trying to probe
+		// the bandwidth by increasing the number of bytes in flight to at least
 		// pacing_gain * BDP.  Make sure that it actually reaches the target, as
-		// long as there are no losses suggesting that the buffers are not able to
-		// hold that much.
+		// long as there are no losses suggesting that the buffers are not able
+		// to hold that much.
 		if self.pacing_gain > 1.0
 			&& !self.loss_state.has_losses()
 			&& self.prev_in_flight_count < self.get_target_cwnd(self.pacing_gain)
@@ -172,11 +173,11 @@ impl Bbr {
 			should_advance_gain_cycling = false;
 		}
 
-		// If pacing gain is below 1.0, the connection is trying to drain the extra
-		// queue which could have been incurred by probing prior to it.  If the
-		// number of bytes in flight falls down to the estimated BDP value earlier,
-		// conclude that the queue has been successfully drained and exit this cycle
-		// early.
+		// If pacing gain is below 1.0, the connection is trying to drain the
+		// extra queue which could have been incurred by probing prior to it.
+		// If the number of bytes in flight falls down to the estimated BDP
+		// value earlier, conclude that the queue has been successfully drained
+		// and exit this cycle early.
 		if self.pacing_gain < 1.0 && in_flight <= self.get_target_cwnd(1.0) {
 			should_advance_gain_cycling = true;
 		}
@@ -230,10 +231,10 @@ impl Bbr {
 		if self.mode == Mode::ProbeRtt {
 			match self.exit_probe_rtt_at {
 				None => {
-					// If the window has reached the appropriate size, schedule exiting
-					// ProbeRtt.  The CWND during ProbeRtt is
-					// kMinimumCongestionWindow, but we allow an extra packet since QUIC
-					// checks CWND before sending a packet.
+					// If the window has reached the appropriate size, schedule
+					// exiting ProbeRtt.  The CWND during ProbeRtt is
+					// kMinimumCongestionWindow, but we allow an extra packet
+					// since QUIC checks CWND before sending a packet.
 					if bytes_in_flight < self.get_probe_rtt_cwnd() + self.current_mtu {
 						const K_PROBE_RTT_TIME: Duration = Duration::from_millis(200);
 						self.exit_probe_rtt_at = Some(now + K_PROBE_RTT_TIME);
@@ -284,8 +285,8 @@ impl Bbr {
 			return;
 		}
 
-		// Pace at the rate of initial_window / RTT as soon as RTT measurements are
-		// available.
+		// Pace at the rate of initial_window / RTT as soon as RTT measurements
+		// are available.
 		if self.pacing_rate == 0 && self.min_rtt.as_nanos() != 0 {
 			self.pacing_rate = BandwidthEstimation::bw_from_delta(self.init_cwnd, self.min_rtt).unwrap();
 			return;
@@ -306,18 +307,19 @@ impl Bbr {
 			// Add the max recently measured ack aggregation to CWND.
 			target_window += self.ack_aggregation.max_ack_height.get();
 		} else {
-			// Add the most recent excess acked.  Because CWND never decreases in
-			// STARTUP, this will automatically create a very localized max filter.
+			// Add the most recent excess acked.  Because CWND never decreases
+			// in STARTUP, this will automatically create a very localized max
+			// filter.
 			target_window += excess_acked;
 		}
-		// Instead of immediately setting the target CWND as the new one, BBR grows
-		// the CWND towards |target_window| by only increasing it |bytes_acked| at a
-		// time.
+		// Instead of immediately setting the target CWND as the new one, BBR
+		// grows the CWND towards |target_window| by only increasing it
+		// |bytes_acked| at a time.
 		if self.is_at_full_bandwidth {
 			self.cwnd = target_window.min(self.cwnd + bytes_acked);
 		} else if (self.cwnd_gain < target_window as f32) || (self.acked_bytes < self.init_cwnd) {
-			// If the connection is not yet out of startup phase, do not decrease
-			// the window.
+			// If the connection is not yet out of startup phase, do not
+			// decrease the window.
 			self.cwnd += bytes_acked;
 		}
 
@@ -337,22 +339,23 @@ impl Bbr {
 			return;
 		}
 
-		// Remove losses from the recovery window, while accounting for a potential
-		// integer underflow.
+		// Remove losses from the recovery window, while accounting for a
+		// potential integer underflow.
 		if self.recovery_window >= bytes_lost {
 			self.recovery_window -= bytes_lost;
 		} else {
 			// k_max_segment_size = current_mtu
 			self.recovery_window = self.current_mtu;
 		}
-		// In CONSERVATION mode, just subtracting losses is sufficient.  In GROWTH,
-		// release additional |bytes_acked| to achieve a slow-start-like behavior.
+		// In CONSERVATION mode, just subtracting losses is sufficient.  In
+		// GROWTH, release additional |bytes_acked| to achieve a slow-start-like
+		// behavior.
 		if self.recovery_state == RecoveryState::Growth {
 			self.recovery_window += bytes_acked;
 		}
 
-		// Sanity checks.  Ensure that we always allow to send at least an MSS or
-		// |bytes_acked| in response, whichever is larger.
+		// Sanity checks.  Ensure that we always allow to send at least an MSS
+		// or |bytes_acked| in response, whichever is larger.
 		self.recovery_window = self.recovery_window.max(in_flight + bytes_acked).max(self.min_cwnd);
 	}
 
@@ -445,8 +448,8 @@ impl Controller for Bbr {
 
 		self.maybe_enter_or_exit_probe_rtt(now, is_round_start, in_flight, app_limited);
 
-		// After the model is updated, recalculate the pacing rate and congestion
-		// window.
+		// After the model is updated, recalculate the pacing rate and
+		// congestion window.
 		self.calculate_pacing_rate();
 		self.calculate_cwnd(bytes_acked, excess_acked);
 		self.calculate_recovery_window(bytes_acked, self.loss_state.lost_bytes, in_flight);
@@ -552,8 +555,8 @@ impl AckAggregationState {
 				.as_micros() as u64
 			/ 1_000_000;
 
-		// Reset the current aggregation epoch as soon as the ack arrival rate is
-		// less than or equal to the max bandwidth.
+		// Reset the current aggregation epoch as soon as the ack arrival rate
+		// is less than or equal to the max bandwidth.
 		if self.aggregation_epoch_bytes <= expected_bytes_acked {
 			// Reset to start measuring a new aggregation epoch.
 			self.aggregation_epoch_bytes = newly_acked_bytes;
@@ -562,7 +565,8 @@ impl AckAggregationState {
 		}
 
 		// Compute how many extra bytes were delivered vs max bandwidth.
-		// Include the bytes most recently acknowledged to account for stretch acks.
+		// Include the bytes most recently acknowledged to account for stretch
+		// acks.
 		self.aggregation_epoch_bytes += newly_acked_bytes;
 		let diff = self.aggregation_epoch_bytes - expected_bytes_acked;
 		self.max_ack_height.update_max(round, diff);
