@@ -1,5 +1,7 @@
 # quinn-congestions
 
+The `brutal` module provides a per-connection `BrutalConfig`. Install it as the Quinn controller factory before connecting, then call `activate` with the negotiated upload rate in bytes per second. The connection uses CUBIC until activation and Quinn's rate-based pacer afterwards.
+
 ## Differences from the upstream quinn BBR
 
 The `bbr` module is a port of the BBR implementation from quinn upstream
