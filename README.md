@@ -1,5 +1,7 @@
 # quinn-congestions
 
+[PCC Vivace controller](src/vivace/mod.rs) · [NSDI 2018 paper](https://www.usenix.org/conference/nsdi18/presentation/dong) · [NSDI-2018 reference sender](https://github.com/PCCproject/PCC-Uspace/blob/98ac94623da656b4776a53359a36d10c0a27fab5/pcc-gradient/sender/app/pcc.h)
+
 The `brutal` module provides a per-connection `BrutalConfig`. Install it as the Quinn controller factory before connecting, then call `activate` with the negotiated upload rate in bytes per second. The connection uses CUBIC until activation and Quinn's rate-based pacer afterwards.
 
 ## Differences from the upstream quinn BBR
