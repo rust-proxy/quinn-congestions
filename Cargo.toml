@@ -4,8 +4,8 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-quinn = { git = "https://github.com/Tipuch/quinn.git", rev = "0ebaf7e2c9932e432ef5e7caf916291b02d8277e" }
-quinn-proto = { git = "https://github.com/Tipuch/quinn.git", rev = "0ebaf7e2c9932e432ef5e7caf916291b02d8277e" }
+quinn = { git = "https://github.com/Tipuch/quinn.git", rev = "0ebaf7e2c9932e432ef5e7caf916291b02d8277e", default-features = false }
+quinn-proto = { git = "https://github.com/Tipuch/quinn.git", rev = "0ebaf7e2c9932e432ef5e7caf916291b02d8277e", default-features = false }
 rand = "0.10"
 rand_pcg = "0.10"
 
